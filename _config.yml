@@ -48,7 +48,7 @@ pageviews:
   provider:
 
 theme_mode:
-avatar: "/assets/img/avatar.jpg"
+avatar: "https://raw.githubusercontent.com/trinhhung1095/trinhhung1095.github.io/main/assets/img/avatar.jpg?v=20261129"
 social_preview_image:
 toc: true
 
