@@ -1,8 +1,8 @@
-# trinhhung.com — Trịnh Văn Hùng
+# trinhhung1095.github.io — Trịnh Văn Hùng
 
 Personal knowledge blog built with Jekyll and the Chirpy theme, hosted on GitHub Pages.
 
-- Website: https://trinhhung.com
+- Website: https://trinhhung1095.github.io
 - Repository: https://github.com/trinhhung1095/trinhhung1095.github.io
 - Main interface: Vietnamese (vi-VN)
 - English section: /en/
