@@ -1,0 +1,73 @@
+---
+---
+@use 'main';
+
+/* Personal avatar: force the image to fill Chirpy's circular frame. */
+#avatar {
+  overflow: hidden;
+}
+#avatar img {
+  display: block !important;
+  width: 112px !important;
+  height: 112px !important;
+  max-width: none !important;
+  object-fit: cover;
+  object-position: center 38%;
+  border-radius: 50%;
+}
+
+/* Prevent the content column from extending beyond the iPad/Safari window. */
+html,
+body {
+  max-width: 100%;
+  overflow-x: hidden;
+}
+
+#main-wrapper {
+  min-width: 0 !important;
+  max-width: 100vw;
+  overflow-x: clip;
+}
+
+#main-wrapper > *,
+#main-wrapper .container,
+#main-wrapper .content,
+#main-wrapper #post-list,
+#main-wrapper .card-wrapper {
+  min-width: 0 !important;
+  max-width: 100% !important;
+}
+
+#main-wrapper p,
+#main-wrapper li,
+#main-wrapper h1,
+#main-wrapper h2,
+#main-wrapper h3,
+#main-wrapper .card-text {
+  overflow-wrap: anywhere;
+  word-break: normal;
+}
+
+#main-wrapper img,
+#main-wrapper video,
+#main-wrapper iframe {
+  max-width: 100%;
+}
+
+/* Compact desktop/tablet window: keep the sidebar and content within the viewport. */
+@media (min-width: 850px) and (max-width: 1199px) {
+  #sidebar {
+    width: 210px !important;
+  }
+  #main-wrapper {
+    width: calc(100vw - 210px) !important;
+    max-width: calc(100vw - 210px) !important;
+    margin-left: 210px !important;
+  }
+  #main-wrapper .container {
+    width: 100% !important;
+    max-width: 100% !important;
+    padding-left: 1.25rem;
+    padding-right: 1.25rem;
+  }
+}
