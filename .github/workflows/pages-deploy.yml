@@ -25,6 +25,7 @@ jobs:
           fetch-depth: 0
 
       - name: Setup Pages
+        id: pages
         uses: actions/configure-pages@v6
 
       - name: Setup Ruby
