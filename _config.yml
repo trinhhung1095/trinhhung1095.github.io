@@ -9,7 +9,7 @@ description: >-
   Blog cá nhân của Trịnh Văn Hùng. Chia sẻ kiến thức công nghệ, sáng tạo nội dung,
   phát triển bản thân và những trải nghiệm cuộc sống. Personal notes on technology,
   content creation, learning and life.
-url: "https://trinhhung.com"
+url: "https://trinhhung1095.github.io"
 baseurl: ""
 
 github:
@@ -20,8 +20,6 @@ social:
   email: "trinhhung1095@gmail.com"
   links:
     - "https://github.com/trinhhung1095"
-    - "https://trinhhung.com"
-
 webmaster_verifications:
   google:
   bing:
