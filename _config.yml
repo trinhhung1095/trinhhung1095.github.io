@@ -48,7 +48,7 @@ pageviews:
   provider:
 
 theme_mode:
-avatar: "https://raw.githubusercontent.com/trinhhung1095/trinhhung1095.github.io/main/assets/img/avatar.jpg?v=20261129"
+avatar: "/assets/img/avatar.jpg"
 social_preview_image:
 toc: true
 
@@ -87,7 +87,6 @@ pwa:
     deny_paths: []
 
 paginate: 10
-baseurl: ""
 
 kramdown:
   footnote_backlink: "&#8617;&#xfe0e;"
