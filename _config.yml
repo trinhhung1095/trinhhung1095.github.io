@@ -4,11 +4,10 @@ lang: vi-VN
 timezone: Asia/Taipei
 
 title: "Trịnh Văn Hùng"
-tagline: "Ghi chép kiến thức · Công nghệ · Cuộc sống"
+tagline: "Ghi chép để hiểu sâu hơn · Chia sẻ để lan tỏa giá trị"
 description: >-
-  Blog cá nhân của Trịnh Văn Hùng. Chia sẻ kiến thức công nghệ, sáng tạo nội dung,
-  phát triển bản thân và những trải nghiệm cuộc sống. Personal notes on technology,
-  content creation, learning and life.
+  Blog cá nhân của Trịnh Văn Hùng — ghi chép về công nghệ, AI, sáng tạo nội dung,
+  tư duy, phát triển bản thân và những trải nghiệm cuộc sống.
 url: "https://trinhhung1095.github.io"
 baseurl: ""
 
@@ -20,6 +19,7 @@ social:
   email: "trinhhung1095@gmail.com"
   links:
     - "https://github.com/trinhhung1095"
+
 webmaster_verifications:
   google:
   bing:
@@ -48,7 +48,7 @@ pageviews:
   provider:
 
 theme_mode:
-avatar: "https://raw.githubusercontent.com/trinhhung1095/trinhhung1095.github.io/main/assets/img/avatar.jpg?v=20261129"
+avatar: "https://raw.githubusercontent.com/trinhhung1095/trinhhung1095.github.io/main/assets/img/avatar.jpg?v=20261204"
 social_preview_image:
 toc: true
 
@@ -87,7 +87,6 @@ pwa:
     deny_paths: []
 
 paginate: 10
-baseurl: ""
 
 kramdown:
   footnote_backlink: "&#8617;&#xfe0e;"
