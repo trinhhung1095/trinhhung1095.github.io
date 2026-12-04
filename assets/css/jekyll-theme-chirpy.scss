@@ -300,3 +300,47 @@ body {
     margin-left: 240px !important;
   }
 }
+
+
+/* Align the search field to the far right of the top bar. */
+#topbar-wrapper {
+  width: 100%;
+}
+
+#topbar {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  flex-wrap: nowrap !important;
+  gap: 1rem;
+  width: 100%;
+}
+
+#breadcrumb {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin-right: auto !important;
+}
+
+#search-wrapper {
+  flex: 0 1 280px;
+  width: min(280px, 35vw);
+  max-width: 280px;
+  margin-left: auto !important;
+  margin-right: 0 !important;
+}
+
+#search-input {
+  width: 100%;
+}
+
+@media (max-width: 575.98px) {
+  #topbar {
+    gap: .5rem;
+  }
+  #search-wrapper {
+    flex-basis: 42vw;
+    width: 42vw;
+    max-width: 220px;
+  }
+}
