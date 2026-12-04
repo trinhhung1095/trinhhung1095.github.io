@@ -71,3 +71,91 @@ body {
     padding-right: 1.25rem;
   }
 }
+
+
+/* Sidebar cleanup: remove stray list bullets and prevent profile text clipping. */
+#sidebar ul,
+#sidebar ol {
+  list-style: none !important;
+  padding-left: 0 !important;
+  margin-left: 0 !important;
+}
+#sidebar li::marker {
+  content: "" !important;
+}
+#sidebar li {
+  list-style: none !important;
+}
+#sidebar .site-subtitle,
+#sidebar .site-title,
+#sidebar .profile-text,
+#sidebar .description {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  word-break: normal;
+}
+#sidebar #avatar {
+  width: 112px;
+  height: 112px;
+  margin-bottom: .75rem;
+}
+#sidebar #avatar img {
+  width: 112px;
+  height: 112px;
+  object-fit: cover;
+  border-radius: 50%;
+}
+#main-wrapper .home-intro {
+  margin: 1rem 0 2.5rem;
+  padding: clamp(1.5rem, 4vw, 3rem);
+  border: 1px solid var(--main-border-color);
+  border-radius: 1rem;
+}
+#main-wrapper .home-intro h1 {
+  margin: 0 0 1rem;
+  font-size: clamp(2rem, 4vw, 3rem);
+}
+#main-wrapper .home-lead {
+  max-width: 760px;
+  font-size: 1.15rem;
+  line-height: 1.8;
+}
+#main-wrapper .home-note {
+  max-width: 760px;
+  line-height: 1.8;
+}
+#main-wrapper .home-button {
+  display: inline-flex;
+  margin-top: .75rem;
+  padding: .65rem 1rem;
+  border-radius: 999px;
+  background: var(--btn-bg);
+  color: var(--btn-text);
+  text-decoration: none;
+}
+#main-wrapper .home-section-heading {
+  margin: 2rem 0 1rem;
+}
+#main-wrapper .topic-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+#main-wrapper .topic-card {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: .5rem;
+  padding: 1.25rem;
+  border: 1px solid var(--main-border-color);
+  border-radius: .85rem;
+  color: var(--text-color);
+  text-decoration: none;
+}
+#main-wrapper .topic-card span {
+  color: var(--text-muted-color);
+  line-height: 1.6;
+}
+@media (max-width: 575.98px) {
+  #main-wrapper .topic-grid { grid-template-columns: 1fr; }
+}
