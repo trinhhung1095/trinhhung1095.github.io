@@ -22,25 +22,25 @@ layout: home
 </div>
 
 <div class="topic-grid">
-  <a class="topic-card" href="{{ '/categories/' | relative_url }}">
+  <a class="topic-card" href="{{ '/categories/' | relative_url }}#technology">
     <span class="topic-number">01 / TECHNOLOGY</span>
     <span class="topic-title">Công nghệ & AI</span>
     <span class="topic-description">Phần mềm, trí tuệ nhân tạo, công cụ số và những hướng dẫn thực hành.</span>
     <span class="topic-arrow" aria-hidden="true">↗</span>
   </a>
-  <a class="topic-card" href="{{ '/categories/' | relative_url }}">
+  <a class="topic-card" href="{{ '/categories/' | relative_url }}#content-creation">
     <span class="topic-number">02 / CREATION</span>
     <span class="topic-title">Sáng tạo nội dung</span>
     <span class="topic-description">Quy trình làm video, công cụ sáng tạo và những thử nghiệm trên nền tảng số.</span>
     <span class="topic-arrow" aria-hidden="true">↗</span>
   </a>
-  <a class="topic-card" href="{{ '/categories/' | relative_url }}">
+  <a class="topic-card" href="{{ '/categories/' | relative_url }}#personal-growth">
     <span class="topic-number">03 / THINKING</span>
     <span class="topic-title">Tư duy & phát triển</span>
     <span class="topic-description">Chủ nghĩa khắc kỷ, kỷ luật, thói quen và cách nhìn nhận cuộc sống.</span>
     <span class="topic-arrow" aria-hidden="true">↗</span>
   </a>
-  <a class="topic-card" href="{{ '/categories/' | relative_url }}">
+  <a class="topic-card" href="{{ '/categories/' | relative_url }}#life-notes">
     <span class="topic-number">04 / LIFE NOTES</span>
     <span class="topic-title">Kiến thức & cuộc sống</span>
     <span class="topic-description">Những điều thú vị tôi tìm hiểu, trải nghiệm và muốn lưu lại.</span>
