@@ -1,114 +1,191 @@
-<!-- Live article suggestions for the Chirpy search box -->
+<!-- Robust live search + mobile search trigger support -->
 <script>
 (() => {
-  const initSearch = () => {
-    const input = document.getElementById('search-input');
-    const results = document.getElementById('search-results');
-    const wrapper = document.getElementById('search-result-wrapper');
-    if (!input || !results || !wrapper || input.dataset.liveSearchReady === 'true') return;
-    input.dataset.liveSearchReady = 'true';
+  const normalize = (value) => (value || '')
+    .toLocaleLowerCase('vi')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/đ/g, 'd')
+    .trim();
 
-    let articles = [];
-    let loading = false;
-    const normalize = (value) => (value || '')
-      .toLocaleLowerCase('vi')
-      .normalize('NFD')
-      .replace(/[\\u0300-\\u036f]/g, '')
-      .replace(/đ/g, 'd')
-      .trim();
+  let articles = [];
+  let loading = false;
+  let loadFailed = false;
+  let initialized = false;
 
-    const hideResults = () => {
-      wrapper.classList.add('d-none');
-      results.replaceChildren();
-    };
+  const getElements = () => ({
+    input: document.getElementById('search-input'),
+    results: document.getElementById('search-results'),
+    wrapper: document.getElementById('search-result-wrapper'),
+    search: document.getElementById('search'),
+    topbar: document.getElementById('topbar')
+  });
 
-    const showResults = (query) => {
-      const term = normalize(query);
-      results.replaceChildren();
-      if (term.length < 1) {
-        hideResults();
-        return;
-      }
-      if (loading) {
-        const status = document.createElement('p');
-        status.className = 'live-search-status';
-        status.textContent = 'Đang tải dữ liệu tìm kiếm…';
-        results.append(status);
-        wrapper.classList.remove('d-none');
-        return;
-      }
-      const matches = articles.filter((article) => {
-        const haystack = normalize([
-          article.title, article.content, article.categories, article.tags
-        ].join(' '));
-        return haystack.includes(term);
-      }).slice(0, 8);
+  const hideResults = () => {
+    const { wrapper, results } = getElements();
+    if (wrapper) wrapper.classList.add('d-none');
+    if (results) results.replaceChildren();
+  };
 
-      if (!matches.length) {
-        const empty = document.createElement('p');
-        empty.className = 'live-search-status';
-        empty.textContent = 'Không tìm thấy bài viết phù hợp.';
-        results.append(empty);
-      } else {
-        matches.forEach((article) => {
-          const item = document.createElement('a');
-          item.className = 'live-search-item';
-          item.href = article.url;
-          const title = document.createElement('strong');
-          title.textContent = article.title;
-          const excerpt = document.createElement('span');
-          excerpt.textContent = (article.content || '').slice(0, 150);
-          item.append(title, excerpt);
-          results.append(item);
-        });
-      }
+  const showResults = (query) => {
+    const { input, results, wrapper } = getElements();
+    if (!input || !results || !wrapper) return;
+    const term = normalize(query);
+    results.replaceChildren();
+    if (!term) {
+      hideResults();
+      return;
+    }
+    if (loading) {
+      const status = document.createElement('p');
+      status.className = 'live-search-status';
+      status.textContent = 'Đang tải dữ liệu tìm kiếm…';
+      results.append(status);
       wrapper.classList.remove('d-none');
-    };
+      return;
+    }
+    if (loadFailed) {
+      const status = document.createElement('p');
+      status.className = 'live-search-status';
+      status.textContent = 'Không tải được dữ liệu tìm kiếm. Hãy tải lại trang.';
+      results.append(status);
+      wrapper.classList.remove('d-none');
+      return;
+    }
 
+    const matches = articles.filter((article) => {
+      const haystack = normalize([
+        article.title, article.content, article.categories, article.tags
+      ].join(' '));
+      return haystack.includes(term);
+    }).slice(0, 8);
+
+    if (!matches.length) {
+      const empty = document.createElement('p');
+      empty.className = 'live-search-status';
+      empty.textContent = 'Không tìm thấy bài viết phù hợp.';
+      results.append(empty);
+    } else {
+      matches.forEach((article) => {
+        const item = document.createElement('a');
+        item.className = 'live-search-item';
+        item.href = article.url;
+        const title = document.createElement('strong');
+        title.textContent = article.title || 'Bài viết';
+        const excerpt = document.createElement('span');
+        excerpt.textContent = (article.content || '').slice(0, 150);
+        item.append(title, excerpt);
+        results.append(item);
+      });
+    }
+    wrapper.classList.remove('d-none');
+  };
+
+  const openSearch = () => {
+    const { input, search, topbar } = getElements();
+    if (!input || !search) return;
+    search.classList.add('search-open');
+    if (topbar) topbar.classList.add('search-open');
+    search.style.display = 'flex';
+    search.style.visibility = 'visible';
+    search.style.opacity = '1';
+    input.focus();
+  };
+
+  const closeSearch = () => {
+    const { input, search, topbar } = getElements();
+    if (search) {
+      search.classList.remove('search-open');
+      search.style.removeProperty('display');
+      search.style.removeProperty('visibility');
+      search.style.removeProperty('opacity');
+    }
+    if (topbar) topbar.classList.remove('search-open');
+    if (input) input.value = '';
+    hideResults();
+  };
+
+  const loadIndex = () => {
+    if (loading || articles.length || loadFailed) return;
     loading = true;
-    fetch('{{ "/search.json" | relative_url }}', { cache: 'no-cache' })
+    fetch('{{ "/search.json" | relative_url }}', { cache: 'no-store' })
       .then((response) => {
         if (!response.ok) throw new Error('Search index HTTP ' + response.status);
         return response.json();
       })
       .then((data) => {
-        if (!Array.isArray(data)) throw new Error('Search index is not an array');
+        if (!Array.isArray(data)) throw new Error('Invalid search index');
         articles = data;
         loading = false;
-        if (input.value.trim()) showResults(input.value);
       })
       .catch((error) => {
         loading = false;
+        loadFailed = true;
         console.error('[Live search]', error);
-        results.replaceChildren();
-        const message = document.createElement('p');
-        message.className = 'live-search-status';
-        message.textContent = 'Không tải được dữ liệu tìm kiếm. Vui lòng tải lại trang.';
-        results.append(message);
-        wrapper.classList.remove('d-none');
       });
+  };
 
+  const bindInput = () => {
+    const { input, results } = getElements();
+    if (!input || input.dataset.liveSearchReady === 'true') return;
+    input.dataset.liveSearchReady = 'true';
+    input.setAttribute('autocomplete', 'off');
     input.addEventListener('input', () => showResults(input.value));
     input.addEventListener('focus', () => {
+      loadIndex();
       if (input.value.trim()) showResults(input.value);
     });
     input.addEventListener('keydown', (event) => {
-      if (event.key === 'Escape') hideResults();
+      if (event.key === 'Escape') closeSearch();
     });
-    document.addEventListener('click', (event) => {
-      if (!event.target.closest('#search') && !event.target.closest('#search-result-wrapper')) {
-        hideResults();
-      }
-    });
-    results.addEventListener('click', (event) => {
-      if (event.target.closest('a')) hideResults();
-    });
+    if (results) {
+      results.addEventListener('click', (event) => {
+        if (event.target.closest('a')) hideResults();
+      });
+    }
+    loadIndex();
+  };
+
+  const bindControls = () => {
+    const trigger = document.getElementById('search-trigger');
+    const cancel = document.getElementById('search-cancel');
+    if (trigger && trigger.dataset.liveSearchReady !== 'true') {
+      trigger.dataset.liveSearchReady = 'true';
+      trigger.addEventListener('click', (event) => {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        openSearch();
+      }, true);
+    }
+    if (cancel && cancel.dataset.liveSearchReady !== 'true') {
+      cancel.dataset.liveSearchReady = 'true';
+      cancel.addEventListener('click', (event) => {
+        event.preventDefault();
+        closeSearch();
+      }, true);
+    }
+  };
+
+  const init = () => {
+    bindInput();
+    bindControls();
   };
 
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', initSearch, { once: true });
+    document.addEventListener('DOMContentLoaded', init, { once: true });
   } else {
-    initSearch();
+    init();
   }
+
+  // Re-check in case the theme inserts or replaces its search controls later.
+  const observer = new MutationObserver(init);
+  observer.observe(document.documentElement, { childList: true, subtree: true });
+  document.addEventListener('click', (event) => {
+    if (!event.target.closest('#search') &&
+        !event.target.closest('#search-trigger') &&
+        !event.target.closest('#search-result-wrapper')) {
+      hideResults();
+    }
+  });
 })();
 </script>
