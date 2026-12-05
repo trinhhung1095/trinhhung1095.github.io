@@ -81,30 +81,6 @@
     wrapper.classList.remove('d-none');
   };
 
-  const openSearch = () => {
-    const { input, search, topbar } = getElements();
-    if (!input || !search) return;
-    search.classList.add('search-open');
-    if (topbar) topbar.classList.add('search-open');
-    search.style.display = 'flex';
-    search.style.visibility = 'visible';
-    search.style.opacity = '1';
-    input.focus();
-  };
-
-  const closeSearch = () => {
-    const { input, search, topbar } = getElements();
-    if (search) {
-      search.classList.remove('search-open');
-      search.style.removeProperty('display');
-      search.style.removeProperty('visibility');
-      search.style.removeProperty('opacity');
-    }
-    if (topbar) topbar.classList.remove('search-open');
-    if (input) input.value = '';
-    hideResults();
-  };
-
   const loadIndex = () => {
     if (loading || articles.length || loadFailed) return;
     loading = true;
@@ -146,29 +122,8 @@
     loadIndex();
   };
 
-  const bindControls = () => {
-    const trigger = document.getElementById('search-trigger');
-    const cancel = document.getElementById('search-cancel');
-    if (trigger && trigger.dataset.liveSearchReady !== 'true') {
-      trigger.dataset.liveSearchReady = 'true';
-      trigger.addEventListener('click', (event) => {
-        event.preventDefault();
-        event.stopImmediatePropagation();
-        openSearch();
-      }, true);
-    }
-    if (cancel && cancel.dataset.liveSearchReady !== 'true') {
-      cancel.dataset.liveSearchReady = 'true';
-      cancel.addEventListener('click', (event) => {
-        event.preventDefault();
-        closeSearch();
-      }, true);
-    }
-  };
-
   const init = () => {
     bindInput();
-    bindControls();
   };
 
   if (document.readyState === 'loading') {
