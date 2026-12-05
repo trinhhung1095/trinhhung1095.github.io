@@ -1,146 +1,148 @@
-<!-- Robust live search + mobile search trigger support -->
+<!-- Live search with reliable desktop and mobile controls -->
 <script>
 (() => {
-  const normalize = (value) => (value || '')
-    .toLocaleLowerCase('vi')
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .replace(/đ/g, 'd')
-    .trim();
+  const normalize = (value) => (value || '').toLocaleLowerCase('vi')
+    .normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').trim();
 
   let articles = [];
-  let loading = false;
-  let loadFailed = false;
-  let initialized = false;
+  let indexPromise;
 
-  const getElements = () => ({
-    input: document.getElementById('search-input'),
-    results: document.getElementById('search-results'),
-    wrapper: document.getElementById('search-result-wrapper'),
-    search: document.getElementById('search'),
-    topbar: document.getElementById('topbar')
-  });
+  const el = (id) => document.getElementById(id);
+  const openSearch = () => {
+    const search = el('search');
+    const input = el('search-input');
+    const trigger = el('search-trigger');
+    const cancel = el('search-cancel');
+    const sidebar = el('sidebar-trigger');
+    const title = el('topbar-title');
+    if (!search || !input) return;
+
+    // Apply both Chirpy's expected classes and explicit visibility.
+    search.classList.remove('d-none');
+    search.classList.add('d-flex', 'search-open');
+    search.style.setProperty('display', 'flex', 'important');
+    search.style.setProperty('visibility', 'visible', 'important');
+    search.style.setProperty('opacity', '1', 'important');
+    if (trigger) trigger.classList.add('d-none');
+    if (sidebar) sidebar.classList.add('d-none');
+    if (title) title.classList.add('d-none');
+    if (cancel) {
+      cancel.classList.remove('d-none');
+      cancel.classList.add('d-block');
+      cancel.style.setProperty('display', 'block', 'important');
+    }
+    loadIndex();
+    window.setTimeout(() => input.focus(), 30);
+  };
+
+  const closeSearch = () => {
+    const search = el('search'), input = el('search-input');
+    const trigger = el('search-trigger'), cancel = el('search-cancel');
+    const sidebar = el('sidebar-trigger'), title = el('topbar-title');
+    if (search) {
+      search.classList.remove('d-flex', 'search-open', 'input-focus');
+      search.style.removeProperty('display');
+      search.style.removeProperty('visibility');
+      search.style.removeProperty('opacity');
+    }
+    if (input) input.value = '';
+    if (trigger) trigger.classList.remove('d-none');
+    if (sidebar) sidebar.classList.remove('d-none');
+    if (title) title.classList.remove('d-none');
+    if (cancel) {
+      cancel.classList.remove('d-block');
+      cancel.classList.add('d-none');
+      cancel.style.removeProperty('display');
+    }
+    hideResults();
+  };
 
   const hideResults = () => {
-    const { wrapper, results } = getElements();
+    const wrapper = el('search-result-wrapper');
+    const results = el('search-results');
     if (wrapper) wrapper.classList.add('d-none');
     if (results) results.replaceChildren();
   };
 
-  const showResults = (query) => {
-    const { input, results, wrapper } = getElements();
-    if (!input || !results || !wrapper) return;
+  const loadIndex = () => {
+    if (indexPromise) return indexPromise;
+    indexPromise = fetch('{{ "/search.json" | relative_url }}', { cache: 'no-store' })
+      .then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+      .then((data) => {
+        if (!Array.isArray(data)) throw new Error('Invalid search index');
+        articles = data;
+        return data;
+      })
+      .catch((err) => {
+        console.error('[Live search] Cannot load search.json', err);
+        indexPromise = null;
+        return [];
+      });
+    return indexPromise;
+  };
+
+  const renderResults = async (query) => {
+    const wrapper = el('search-result-wrapper');
+    const results = el('search-results');
+    if (!wrapper || !results) return;
     const term = normalize(query);
     results.replaceChildren();
-    if (!term) {
-      hideResults();
-      return;
-    }
-    if (loading) {
-      const status = document.createElement('p');
-      status.className = 'live-search-status';
-      status.textContent = 'Đang tải dữ liệu tìm kiếm…';
-      results.append(status);
-      wrapper.classList.remove('d-none');
-      return;
-    }
-    if (loadFailed) {
-      const status = document.createElement('p');
-      status.className = 'live-search-status';
-      status.textContent = 'Không tải được dữ liệu tìm kiếm. Hãy tải lại trang.';
-      results.append(status);
-      wrapper.classList.remove('d-none');
-      return;
-    }
+    if (!term) { hideResults(); return; }
 
-    const matches = articles.filter((article) => {
-      const haystack = normalize([
-        article.title, article.content, article.categories, article.tags
-      ].join(' '));
-      return haystack.includes(term);
-    }).slice(0, 8);
+    if (!articles.length) await loadIndex();
+    const matches = articles.filter((a) =>
+      normalize([a.title, a.content, a.categories, a.tags].join(' ')).includes(term)
+    ).slice(0, 8);
 
     if (!matches.length) {
-      const empty = document.createElement('p');
-      empty.className = 'live-search-status';
-      empty.textContent = 'Không tìm thấy bài viết phù hợp.';
-      results.append(empty);
+      const p = document.createElement('p');
+      p.className = 'live-search-status';
+      p.textContent = 'Không tìm thấy bài viết phù hợp.';
+      results.append(p);
     } else {
-      matches.forEach((article) => {
-        const item = document.createElement('a');
-        item.className = 'live-search-item';
-        item.href = article.url;
+      matches.forEach((a) => {
+        const link = document.createElement('a');
+        link.className = 'live-search-item';
+        link.href = a.url;
         const title = document.createElement('strong');
-        title.textContent = article.title || 'Bài viết';
+        title.textContent = a.title || 'Bài viết';
         const excerpt = document.createElement('span');
-        excerpt.textContent = (article.content || '').slice(0, 150);
-        item.append(title, excerpt);
-        results.append(item);
+        excerpt.textContent = (a.content || '').slice(0, 150);
+        link.append(title, excerpt);
+        results.append(link);
       });
     }
     wrapper.classList.remove('d-none');
   };
 
-  const loadIndex = () => {
-    if (loading || articles.length || loadFailed) return;
-    loading = true;
-    fetch('{{ "/search.json" | relative_url }}', { cache: 'no-store' })
-      .then((response) => {
-        if (!response.ok) throw new Error('Search index HTTP ' + response.status);
-        return response.json();
-      })
-      .then((data) => {
-        if (!Array.isArray(data)) throw new Error('Invalid search index');
-        articles = data;
-        loading = false;
-      })
-      .catch((error) => {
-        loading = false;
-        loadFailed = true;
-        console.error('[Live search]', error);
-      });
-  };
-
-  const bindInput = () => {
-    const { input, results } = getElements();
-    if (!input || input.dataset.liveSearchReady === 'true') return;
-    input.dataset.liveSearchReady = 'true';
-    input.setAttribute('autocomplete', 'off');
-    input.addEventListener('input', () => showResults(input.value));
-    input.addEventListener('focus', () => {
-      loadIndex();
-      if (input.value.trim()) showResults(input.value);
-    });
-    input.addEventListener('keydown', (event) => {
-      if (event.key === 'Escape') closeSearch();
-    });
-    if (results) {
-      results.addEventListener('click', (event) => {
-        if (event.target.closest('a')) hideResults();
+  const init = () => {
+    const trigger = el('search-trigger');
+    const cancel = el('search-cancel');
+    const input = el('search-input');
+    if (trigger && trigger.dataset.liveBound !== '1') {
+      trigger.dataset.liveBound = '1';
+      // Bubble listener: do not block Chirpy's own handler.
+      trigger.addEventListener('click', openSearch);
+    }
+    if (cancel && cancel.dataset.liveBound !== '1') {
+      cancel.dataset.liveBound = '1';
+      cancel.addEventListener('click', closeSearch);
+    }
+    if (input && input.dataset.liveBound !== '1') {
+      input.dataset.liveBound = '1';
+      input.setAttribute('autocomplete', 'off');
+      input.addEventListener('focus', loadIndex);
+      input.addEventListener('input', () => renderResults(input.value));
+      input.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape') closeSearch();
       });
     }
-    loadIndex();
-  };
-
-  const init = () => {
-    bindInput();
   };
 
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', init, { once: true });
-  } else {
-    init();
-  }
+  } else init();
 
-  // Re-check in case the theme inserts or replaces its search controls later.
-  const observer = new MutationObserver(init);
-  observer.observe(document.documentElement, { childList: true, subtree: true });
-  document.addEventListener('click', (event) => {
-    if (!event.target.closest('#search') &&
-        !event.target.closest('#search-trigger') &&
-        !event.target.closest('#search-result-wrapper')) {
-      hideResults();
-    }
-  });
+  new MutationObserver(init).observe(document.documentElement, { childList: true, subtree: true });
 })();
 </script>
