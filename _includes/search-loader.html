@@ -1,0 +1,114 @@
+<!-- Live article suggestions for the Chirpy search box -->
+<script>
+(() => {
+  const initSearch = () => {
+    const input = document.getElementById('search-input');
+    const results = document.getElementById('search-results');
+    const wrapper = document.getElementById('search-result-wrapper');
+    if (!input || !results || !wrapper || input.dataset.liveSearchReady === 'true') return;
+    input.dataset.liveSearchReady = 'true';
+
+    let articles = [];
+    let loading = false;
+    const normalize = (value) => (value || '')
+      .toLocaleLowerCase('vi')
+      .normalize('NFD')
+      .replace(/[\\u0300-\\u036f]/g, '')
+      .replace(/đ/g, 'd')
+      .trim();
+
+    const hideResults = () => {
+      wrapper.classList.add('d-none');
+      results.replaceChildren();
+    };
+
+    const showResults = (query) => {
+      const term = normalize(query);
+      results.replaceChildren();
+      if (term.length < 1) {
+        hideResults();
+        return;
+      }
+      if (loading) {
+        const status = document.createElement('p');
+        status.className = 'live-search-status';
+        status.textContent = 'Đang tải dữ liệu tìm kiếm…';
+        results.append(status);
+        wrapper.classList.remove('d-none');
+        return;
+      }
+      const matches = articles.filter((article) => {
+        const haystack = normalize([
+          article.title, article.content, article.categories, article.tags
+        ].join(' '));
+        return haystack.includes(term);
+      }).slice(0, 8);
+
+      if (!matches.length) {
+        const empty = document.createElement('p');
+        empty.className = 'live-search-status';
+        empty.textContent = 'Không tìm thấy bài viết phù hợp.';
+        results.append(empty);
+      } else {
+        matches.forEach((article) => {
+          const item = document.createElement('a');
+          item.className = 'live-search-item';
+          item.href = article.url;
+          const title = document.createElement('strong');
+          title.textContent = article.title;
+          const excerpt = document.createElement('span');
+          excerpt.textContent = (article.content || '').slice(0, 150);
+          item.append(title, excerpt);
+          results.append(item);
+        });
+      }
+      wrapper.classList.remove('d-none');
+    };
+
+    loading = true;
+    fetch('{{ "/search.json" | relative_url }}', { cache: 'no-cache' })
+      .then((response) => {
+        if (!response.ok) throw new Error('Search index HTTP ' + response.status);
+        return response.json();
+      })
+      .then((data) => {
+        if (!Array.isArray(data)) throw new Error('Search index is not an array');
+        articles = data;
+        loading = false;
+        if (input.value.trim()) showResults(input.value);
+      })
+      .catch((error) => {
+        loading = false;
+        console.error('[Live search]', error);
+        results.replaceChildren();
+        const message = document.createElement('p');
+        message.className = 'live-search-status';
+        message.textContent = 'Không tải được dữ liệu tìm kiếm. Vui lòng tải lại trang.';
+        results.append(message);
+        wrapper.classList.remove('d-none');
+      });
+
+    input.addEventListener('input', () => showResults(input.value));
+    input.addEventListener('focus', () => {
+      if (input.value.trim()) showResults(input.value);
+    });
+    input.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape') hideResults();
+    });
+    document.addEventListener('click', (event) => {
+      if (!event.target.closest('#search') && !event.target.closest('#search-result-wrapper')) {
+        hideResults();
+      }
+    });
+    results.addEventListener('click', (event) => {
+      if (event.target.closest('a')) hideResults();
+    });
+  };
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initSearch, { once: true });
+  } else {
+    initSearch();
+  }
+})();
+</script>
