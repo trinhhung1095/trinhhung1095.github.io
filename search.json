@@ -1,0 +1,22 @@
+---
+layout: null
+sitemap: false
+---
+[
+{% assign searchable_posts = site.posts | where_exp: "post", "post.hidden != true" %}
+{% assign searchable_posts = searchable_posts | sort: "date" | reverse %}
+{% assign first_item = true %}
+{% for post in searchable_posts %}
+  {% unless post.lang == 'en' %}
+    {% unless first_item %},{% endunless %}
+    {
+      "title": {{ post.title | jsonify }},
+      "url": {{ post.url | relative_url | jsonify }},
+      "content": {{ post.content | strip_html | normalize_whitespace | jsonify }},
+      "categories": {{ post.categories | join: " " | jsonify }},
+      "tags": {{ post.tags | join: " " | jsonify }}
+    }
+    {% assign first_item = false %}
+  {% endunless %}
+{% endfor %}
+]
