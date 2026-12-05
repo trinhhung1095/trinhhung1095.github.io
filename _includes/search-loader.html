@@ -1,148 +1,53 @@
-<!-- Live search with reliable desktop and mobile controls -->
+<!-- Chirpy 7.6 native search loader with the site's generated Vietnamese index -->
+{% capture result_elem %}
+  <article class="px-1 px-sm-2 px-lg-4 px-xl-0">
+    <header>
+      <h2><a href="{url}">{title}</a></h2>
+      <div class="post-meta d-flex flex-column flex-sm-row text-muted mt-1 mb-1">
+        {categories}
+        {tags}
+      </div>
+    </header>
+    <p>{content}</p>
+  </article>
+{% endcapture %}
+
+{% capture not_found %}<p class="mt-5">Không tìm thấy bài viết phù hợp.</p>{% endcapture %}
+
 <script>
-(() => {
-  const normalize = (value) => (value || '').toLocaleLowerCase('vi')
-    .normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').trim();
-
-  let articles = [];
-  let indexPromise;
-
-  const el = (id) => document.getElementById(id);
-  const openSearch = () => {
-    const search = el('search');
-    const input = el('search-input');
-    const trigger = el('search-trigger');
-    const cancel = el('search-cancel');
-    const sidebar = el('sidebar-trigger');
-    const title = el('topbar-title');
-    if (!search || !input) return;
-
-    // Apply both Chirpy's expected classes and explicit visibility.
-    search.classList.remove('d-none');
-    search.classList.add('d-flex', 'search-open');
-    search.style.setProperty('display', 'flex', 'important');
-    search.style.setProperty('visibility', 'visible', 'important');
-    search.style.setProperty('opacity', '1', 'important');
-    if (trigger) trigger.classList.add('d-none');
-    if (sidebar) sidebar.classList.add('d-none');
-    if (title) title.classList.add('d-none');
-    if (cancel) {
-      cancel.classList.remove('d-none');
-      cancel.classList.add('d-block');
-      cancel.style.setProperty('display', 'block', 'important');
+  document.addEventListener('DOMContentLoaded', () => {
+    if (typeof SimpleJekyllSearch !== 'function') {
+      console.error('[Search] SimpleJekyllSearch library was not loaded.');
+      return;
     }
-    loadIndex();
-    window.setTimeout(() => input.focus(), 30);
-  };
 
-  const closeSearch = () => {
-    const search = el('search'), input = el('search-input');
-    const trigger = el('search-trigger'), cancel = el('search-cancel');
-    const sidebar = el('sidebar-trigger'), title = el('topbar-title');
-    if (search) {
-      search.classList.remove('d-flex', 'search-open', 'input-focus');
-      search.style.removeProperty('display');
-      search.style.removeProperty('visibility');
-      search.style.removeProperty('opacity');
+    const input = document.getElementById('search-input');
+    const results = document.getElementById('search-results');
+
+    if (!input || !results) {
+      console.error('[Search] Chirpy search elements are missing.');
+      return;
     }
-    if (input) input.value = '';
-    if (trigger) trigger.classList.remove('d-none');
-    if (sidebar) sidebar.classList.remove('d-none');
-    if (title) title.classList.remove('d-none');
-    if (cancel) {
-      cancel.classList.remove('d-block');
-      cancel.classList.add('d-none');
-      cancel.style.removeProperty('display');
-    }
-    hideResults();
-  };
 
-  const hideResults = () => {
-    const wrapper = el('search-result-wrapper');
-    const results = el('search-results');
-    if (wrapper) wrapper.classList.add('d-none');
-    if (results) results.replaceChildren();
-  };
-
-  const loadIndex = () => {
-    if (indexPromise) return indexPromise;
-    indexPromise = fetch('{{ "/search.json" | relative_url }}', { cache: 'no-store' })
-      .then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
-      .then((data) => {
-        if (!Array.isArray(data)) throw new Error('Invalid search index');
-        articles = data;
-        return data;
-      })
-      .catch((err) => {
-        console.error('[Live search] Cannot load search.json', err);
-        indexPromise = null;
-        return [];
-      });
-    return indexPromise;
-  };
-
-  const renderResults = async (query) => {
-    const wrapper = el('search-result-wrapper');
-    const results = el('search-results');
-    if (!wrapper || !results) return;
-    const term = normalize(query);
-    results.replaceChildren();
-    if (!term) { hideResults(); return; }
-
-    if (!articles.length) await loadIndex();
-    const matches = articles.filter((a) =>
-      normalize([a.title, a.content, a.categories, a.tags].join(' ')).includes(term)
-    ).slice(0, 8);
-
-    if (!matches.length) {
-      const p = document.createElement('p');
-      p.className = 'live-search-status';
-      p.textContent = 'Không tìm thấy bài viết phù hợp.';
-      results.append(p);
-    } else {
-      matches.forEach((a) => {
-        const link = document.createElement('a');
-        link.className = 'live-search-item';
-        link.href = a.url;
-        const title = document.createElement('strong');
-        title.textContent = a.title || 'Bài viết';
-        const excerpt = document.createElement('span');
-        excerpt.textContent = (a.content || '').slice(0, 150);
-        link.append(title, excerpt);
-        results.append(link);
-      });
-    }
-    wrapper.classList.remove('d-none');
-  };
-
-  const init = () => {
-    const trigger = el('search-trigger');
-    const cancel = el('search-cancel');
-    const input = el('search-input');
-    if (trigger && trigger.dataset.liveBound !== '1') {
-      trigger.dataset.liveBound = '1';
-      // Bubble listener: do not block Chirpy's own handler.
-      trigger.addEventListener('click', openSearch);
-    }
-    if (cancel && cancel.dataset.liveBound !== '1') {
-      cancel.dataset.liveBound = '1';
-      cancel.addEventListener('click', closeSearch);
-    }
-    if (input && input.dataset.liveBound !== '1') {
-      input.dataset.liveBound = '1';
-      input.setAttribute('autocomplete', 'off');
-      input.addEventListener('focus', loadIndex);
-      input.addEventListener('input', () => renderResults(input.value));
-      input.addEventListener('keydown', (event) => {
-        if (event.key === 'Escape') closeSearch();
-      });
-    }
-  };
-
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', init, { once: true });
-  } else init();
-
-  new MutationObserver(init).observe(document.documentElement, { childList: true, subtree: true });
-})();
+    SimpleJekyllSearch({
+      searchInput: input,
+      resultsContainer: results,
+      json: '{{ "/search.json" | relative_url }}',
+      searchResultTemplate: '{{ result_elem | strip_newlines }}',
+      noResultsText: '{{ not_found }}',
+      searchResultTemplater: function(prop, value) {
+        if (prop === 'url') return value;
+        return value;
+      },
+      templateMiddleware: function(prop, value) {
+        if (prop === 'categories' && value) {
+          return '<div class="me-sm-4"><i class="far fa-folder fa-fw"></i>' + value + '</div>';
+        }
+        if (prop === 'tags' && value) {
+          return '<div><i class="fa fa-tag fa-fw"></i>' + value + '</div>';
+        }
+        return value;
+      }
+    });
+  });
 </script>
