@@ -18,7 +18,7 @@ This is my personal knowledge blog: a place to document what I learn, share prac
 
 ## English articles
 
-{% assign english_posts = site.posts | where_exp: "post", "post.lang == 'en'" | sort: "date" | reverse %}
+{% assign english_posts = site.posts | where_exp: "post", "post.categories contains 'Knowledge & Life' or post.categories contains 'Technology & AI' or post.categories contains 'Content Creation' or post.categories contains 'Personal Growth'" | sort: "date" | reverse %}
 {% if english_posts.size > 0 %}
 <div class="topic-post-list">
   {% for post in english_posts %}
