@@ -1,53 +1,139 @@
-<!-- Chirpy 7.6 native search loader with the site's generated Vietnamese index -->
-{% capture result_elem %}
-  <article class="px-1 px-sm-2 px-lg-4 px-xl-0">
-    <header>
-      <h2><a href="{url}">{title}</a></h2>
-      <div class="post-meta d-flex flex-column flex-sm-row text-muted mt-1 mb-1">
-        {categories}
-        {tags}
-      </div>
-    </header>
-    <p>{content}</p>
-  </article>
-{% endcapture %}
-
-{% capture not_found %}<p class="mt-5">Không tìm thấy bài viết phù hợp.</p>{% endcapture %}
-
+<!--
+  Tìm kiếm tự chứa (không phụ thuộc SimpleJekyllSearch):
+  tải chỉ mục của theme, lọc theo tiêu đề/chuyên mục/thẻ/nội dung,
+  hỗ trợ gõ không dấu (ví dụ "chao" khớp "Chào").
+-->
 <script>
-  document.addEventListener('DOMContentLoaded', () => {
-    if (typeof SimpleJekyllSearch !== 'function') {
-      console.error('[Search] SimpleJekyllSearch library was not loaded.');
-      return;
-    }
+  (function () {
+    function initSearch() {
+      var input = document.getElementById('search-input');
+      var results = document.getElementById('search-results');
+      var wrapper = document.getElementById('search-result-wrapper');
+      if (!input || !results || !wrapper || input.dataset.hungSearch) return;
+      input.dataset.hungSearch = '1';
 
-    const input = document.getElementById('search-input');
-    const results = document.getElementById('search-results');
+      var hints = document.getElementById('search-hints');
+      var cancel = document.getElementById('search-cancel');
+      var trigger = document.getElementById('search-trigger');
+      var contentRows = document.querySelectorAll('#main-wrapper > .container > .row');
+      var posts = null;
+      var loading = null;
 
-    if (!input || !results) {
-      console.error('[Search] Chirpy search elements are missing.');
-      return;
-    }
-
-    SimpleJekyllSearch({
-      searchInput: input,
-      resultsContainer: results,
-      json: '{{ "/search.json" | relative_url }}',
-      searchResultTemplate: '{{ result_elem | strip_newlines }}',
-      noResultsText: '{{ not_found }}',
-      searchResultTemplater: function(prop, value) {
-        if (prop === 'url') return value;
-        return value;
-      },
-      templateMiddleware: function(prop, value) {
-        if (prop === 'categories' && value) {
-          return '<div class="me-sm-4"><i class="far fa-folder fa-fw"></i>' + value + '</div>';
-        }
-        if (prop === 'tags' && value) {
-          return '<div><i class="fa fa-tag fa-fw"></i>' + value + '</div>';
-        }
-        return value;
+      function normalize(text) {
+        return (text || '')
+          .toLowerCase()
+          .normalize('NFD')
+          .replace(/[\u0300-\u036f]/g, '')
+          .replace(/đ/g, 'd');
       }
-    });
-  });
+
+      function escapeHtml(text) {
+        return (text || '').replace(/[&<>"']/g, function (ch) {
+          return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch];
+        });
+      }
+
+      function loadPosts() {
+        if (posts) return Promise.resolve(posts);
+        if (!loading) {
+          loading = fetch('{{ "/assets/js/data/search.json" | relative_url }}')
+            .then(function (res) {
+              if (!res.ok) throw new Error('search index ' + res.status);
+              return res.json();
+            })
+            .catch(function () {
+              return fetch('{{ "/search.json" | relative_url }}').then(function (res) {
+                return res.json();
+              });
+            })
+            .then(function (data) {
+              posts = Array.isArray(data) ? data : [];
+              return posts;
+            })
+            .catch(function () {
+              posts = [];
+              return posts;
+            });
+        }
+        return loading;
+      }
+
+      function showResults() {
+        wrapper.classList.remove('d-none');
+        contentRows.forEach(function (el) { el.classList.add('d-none'); });
+        if (hints) hints.classList.add('d-none');
+      }
+
+      function hideResults() {
+        wrapper.classList.add('d-none');
+        contentRows.forEach(function (el) { el.classList.remove('d-none'); });
+        if (hints) hints.classList.remove('d-none');
+        results.innerHTML = '';
+      }
+
+      function render(query) {
+        var tokens = normalize(query).split(/\s+/).filter(Boolean);
+        if (!tokens.length) {
+          hideResults();
+          return;
+        }
+        loadPosts().then(function (data) {
+          if (normalize(input.value).trim() !== normalize(query).trim()) return;
+          var matched = data.filter(function (post) {
+            var haystack = normalize(
+              [post.title, post.categories, post.tags, post.content].join(' ')
+            );
+            return tokens.every(function (token) { return haystack.indexOf(token) !== -1; });
+          }).slice(0, 10);
+
+          showResults();
+          if (!matched.length) {
+            results.innerHTML = '<p class="mt-5">Không tìm thấy bài viết phù hợp.</p>';
+            return;
+          }
+          results.innerHTML = matched.map(function (post) {
+            var meta = [post.categories, post.tags].filter(Boolean).join(' · ');
+            var snippet = (post.content || '').slice(0, 220);
+            return '<article class="px-1 px-sm-2 px-lg-4 px-xl-0">' +
+              '<header><h2><a href="' + escapeHtml(post.url) + '">' +
+              escapeHtml(post.title) + '</a></h2>' +
+              (meta ? '<div class="post-meta text-muted mt-1 mb-1">' + escapeHtml(meta) + '</div>' : '') +
+              '</header><p>' + escapeHtml(snippet) + (snippet.length >= 220 ? '…' : '') + '</p></article>';
+          }).join('');
+        });
+      }
+
+      input.addEventListener('input', function () { render(input.value); });
+      input.addEventListener('focus', function () {
+        if (input.value.trim()) render(input.value);
+        loadPosts();
+      });
+      input.addEventListener('keydown', function (event) {
+        if (event.key === 'Escape') {
+          input.value = '';
+          hideResults();
+          input.blur();
+        }
+      });
+      if (cancel) {
+        cancel.addEventListener('click', function () {
+          input.value = '';
+          hideResults();
+        });
+      }
+      if (trigger) {
+        trigger.addEventListener('click', function () {
+          loadPosts();
+          setTimeout(function () { input.focus(); }, 50);
+        });
+      }
+      loadPosts();
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', initSearch);
+    } else {
+      initSearch();
+    }
+  })();
 </script>
