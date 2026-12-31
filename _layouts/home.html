@@ -8,7 +8,7 @@ layout: default
 
 {% assign visible_posts = site.posts | where_exp: "post", "post.hidden != true" %}
 {% assign visible_posts = visible_posts | sort: "date" | reverse %}
-{% assign featured_posts = visible_posts | where: "pin", true %}
+{% assign featured_posts = visible_posts | where_exp: "post", "post.pin == true" %}
 {% assign latest_posts = visible_posts | where_exp: "post", "post.pin != true" %}
 
 {% if featured_posts.size > 0 %}
