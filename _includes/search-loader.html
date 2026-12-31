@@ -5,6 +5,23 @@
 -->
 <script>
   (function () {
+    // Tự áp dụng bản cập nhật mới thay vì chờ bấm nút "Cập nhật"
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.getRegistration().then(function (registration) {
+        if (!registration) return;
+        if (registration.waiting) registration.waiting.postMessage('SKIP_WAITING');
+        registration.addEventListener('updatefound', function () {
+          var installing = registration.installing;
+          if (!installing) return;
+          installing.addEventListener('statechange', function () {
+            if (installing.state === 'installed' && navigator.serviceWorker.controller) {
+              installing.postMessage('SKIP_WAITING');
+            }
+          });
+        });
+      }).catch(function () {});
+    }
+
     function initSearch() {
       var input = document.getElementById('search-input');
       var results = document.getElementById('search-results');
