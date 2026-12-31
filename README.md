@@ -53,7 +53,7 @@ Notes:
 
 ## Deployment
 
-Every push to `main` triggers the GitHub Actions workflow in `.github/workflows/pages-deploy.yml`, which builds the site, checks internal links with html-proofer, and deploys to GitHub Pages. Pull requests against `main` run the same build and link check without deploying. In repository Settings → Pages, select **GitHub Actions** as the build and deployment source.
+Every push to `main` triggers the GitHub Actions workflow in `.github/workflows/pages-deploy.yml`, which builds the site, checks internal links with html-proofer, and deploys to GitHub Pages. In repository Settings → Pages, select **GitHub Actions** as the build and deployment source.
 
 ## Local preview
 
