@@ -11,15 +11,31 @@ This is my personal knowledge blog: a place to document what I learn, share prac
 
 ## Topics
 
-- **Technology:** software, AI tools, programming, and practical tutorials.
-- **Content Creation:** video workflows, creator tools, and experiments.
+- **Technology & AI:** software, AI tools, programming, and practical tutorials.
+- **Content Creation:** video and image workflows, creator tools, and experiments.
 - **Personal Growth:** mindset, discipline, habits, and philosophy.
 - **Knowledge & Life:** research notes, useful discoveries, and personal experiences.
 
-## Start reading
+## English articles
 
-- [My first blog post](/posts/first-blog-post/)
+{% assign english_posts = site.posts | where: "lang", "en" | sort: "date" | reverse %}
+{% if english_posts.size > 0 %}
+<div class="topic-post-list">
+  {% for post in english_posts %}
+    <a class="topic-post-item" href="{{ post.url | relative_url }}">
+      <strong>{{ post.title }}</strong>
+      <small>{{ post.date | date: "%B %-d, %Y" }}{% if post.description %} · {{ post.description }}{% endif %}</small>
+    </a>
+  {% endfor %}
+</div>
+{% else %}
+<p class="empty-note">English articles are on the way. In the meantime, feel free to browse the <a href="{{ '/archives/' | relative_url }}">full archive</a>.</p>
+{% endif %}
+
+## Start here
+
 - [About me](/about/)
 - [Browse all posts](/archives/)
+- [Resources](/resources/)
 
-*New English articles will be published alongside Vietnamese editions whenever available.*
+*Most content is published in Vietnamese first, with English editions alongside whenever available.*
